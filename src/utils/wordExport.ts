@@ -190,7 +190,7 @@ export async function exportToWord(patientCase: PatientCase, report: string, med
         // ── E: Notizen & Verlauf ──────────────────────────────────────────────
         heading2('E. Individuelle Notizen / Verlauf'),
         ...(secE || '(keine Einträge)').split('\n').filter(Boolean).map((line) => body(line)),
-        ...(progressNotes ? [body(''), body('Verlaufschronik:', { bold: true }), ...progressNotes.split('\n').filter(Boolean).map(body)] : []),
+        ...(progressNotes ? [body(''), body('Verlaufschronik:', { bold: true }), ...progressNotes.split('\n').filter(Boolean).map((line) => body(line))] : []),
       ],
     }],
   });

@@ -152,17 +152,46 @@ function DataMirror() {
           <span className="s4__mirror-card-label">vBGA (POC)</span>
           <div className="s4__lab-row">
             {[
-              { k: 'pH',  v: s3.pocVBGA.ph,         u: '' },
-              { k: 'K⁺',  v: s3.pocVBGA.potassium,  u: 'mmol/L' },
-              { k: 'Na⁺', v: s3.pocVBGA.sodium,     u: 'mmol/L' },
-              { k: 'HCO₃',v: s3.pocVBGA.hco3,       u: 'mmol/L' },
-              { k: 'BE',  v: s3.pocVBGA.baseExcess,  u: 'mmol/L' },
+              { k: 'pH',   v: s3.pocVBGA.ph,        u: '' },
+              { k: 'K⁺',   v: s3.pocVBGA.potassium, u: 'mmol/L' },
+              { k: 'Na⁺',  v: s3.pocVBGA.sodium,    u: 'mmol/L' },
+              { k: 'HCO₃', v: s3.pocVBGA.hco3,      u: 'mmol/L' },
+              { k: 'BE',   v: s3.pocVBGA.baseExcess, u: 'mmol/L' },
             ].map(({ k, v, u }) => (
               <div key={k} className="s4__lab-item">
                 <span className="s4__lab-key">{k}</span>
                 <span className="s4__lab-val">{v !== null ? `${v} ${u}`.trim() : '—'}</span>
               </div>
             ))}
+          </div>
+        </div>
+
+        {/* Harn-Elektrolyte */}
+        <div className="s4__mirror-card">
+          <span className="s4__mirror-card-label">Harn-Elektrolyte (Spontanurin)</span>
+          <div className="s4__lab-row">
+            {(() => {
+              const uNa = s3.urineSpontaneous.sodium;
+              const uK  = s3.urineSpontaneous.potassium;
+              const uCl = s3.urineSpontaneous.chloride;
+              const naKRatio = uNa !== null && uK !== null && uK > 0
+                ? (uNa / uK)
+                : null;
+              const ratioFlag = naKRatio !== null && naKRatio < LAB_CUTOFFS.URINE_NA_K_RATIO_MINC;
+              const kFlag = uK !== null && (s3.pocVBGA.potassium ?? 5) < 3.5 && uK >= 30;
+
+              return [
+                { k: 'Na⁺',       v: uNa, u: 'mmol/L', flag: false },
+                { k: 'K⁺',        v: uK,  u: 'mmol/L', flag: kFlag },
+                { k: 'Cl⁻',       v: uCl, u: 'mmol/L', flag: false },
+                { k: 'Na⁺/K⁺',    v: naKRatio !== null ? parseFloat(naKRatio.toFixed(2)) : null, u: '', flag: ratioFlag },
+              ].map(({ k, v, u, flag }) => (
+                <div key={k} className={`s4__lab-item${flag ? ' s4__lab-item--flag' : ''}`}>
+                  <span className="s4__lab-key">{k}</span>
+                  <span className="s4__lab-val">{v !== null ? `${v}${u ? ` ${u}` : ''}` : '—'}</span>
+                </div>
+              ));
+            })()}
           </div>
         </div>
 
@@ -175,7 +204,8 @@ function DataMirror() {
 
 function LogicEngine() {
   const { state } = useCaseContext();
-  const flags = computeFlags(state.workflow.step3_clinicData);
+  const hasDiabetes = state.workflow.step2_patientPrep.comorbidities.metabolic.diabetes.type !== null;
+  const flags = computeFlags(state.workflow.step3_clinicData, { hasDiabetes });
 
   const hasData =
     state.workflow.step3_clinicData.tripleA.aa2R !== null ||
