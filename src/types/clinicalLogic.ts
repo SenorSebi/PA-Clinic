@@ -55,33 +55,42 @@ export function computeFlags(lab: Step3ClinicData, ctx: FlagContext = {}): Clini
   const metAlkalosis   = (pocVBGA.hco3 !== null && pocVBGA.hco3 > 26)
                       || (pocVBGA.baseExcess !== null && pocVBGA.baseExcess > 2);
 
+  // PraS ist optional: fehlt er, gilt die Suppression als durch AA2R impliziert.
+  // Ist er eingetragen und ≥ 200, wird der PA-Alarm blockiert.
+  const prasSuppressed = praS === null || praS < LAB_CUTOFFS.PRAS_PHA_PATHWAY;
+  const prasPending    = praS === null;
+
   // ── PHA hochgradiger Verdacht (ROT) ────────────────────────────────────────
   if (
-    aa2r !== null && praS !== null && aldo !== null &&
+    aa2r !== null && aldo !== null &&
     aa2r > LAB_CUTOFFS.AA2R_SPECIFIC &&
-    praS < LAB_CUTOFFS.PRAS_PHA_PATHWAY &&
-    aldo >= LAB_CUTOFFS.ALDO_CONFIRMATION
+    aldo >= LAB_CUTOFFS.ALDO_CONFIRMATION &&
+    prasSuppressed
   ) {
     flags.push({
       id: 'PHA_HIGH',
       severity: 'red',
       title: 'Hochgradiger V.a. Primären Hyperaldosteronismus',
-      text: 'AA2-R > 6.6, PRA-S supprimiert (< 200), Aldosteron ≥ 208 pmol/L. Spezifität > 93 %. Sofortige Bestätigung empfohlen.',
+      text: prasPending
+        ? 'AA2-R > 6.6, Aldosteron ≥ 208 pmol/L. Spezifität > 93 %. PRA-S noch ausstehend – Renin-Suppression durch AA2-R impliziert. Sofortige Bestätigung empfohlen.'
+        : 'AA2-R > 6.6, PRA-S supprimiert (< 200), Aldosteron ≥ 208 pmol/L. Spezifität > 93 %. Sofortige Bestätigung empfohlen.',
     });
   }
   // ── PHA Screening positiv (ORANGE) — nur wenn kein roter PHA-Flag ─────────
   else if (
-    aa2r !== null && praS !== null && aldo !== null &&
+    aa2r !== null && aldo !== null &&
     aa2r > LAB_CUTOFFS.AA2R_SCREENING &&
     aa2r <= LAB_CUTOFFS.AA2R_SPECIFIC &&
-    praS < LAB_CUTOFFS.PRAS_PHA_PATHWAY &&
-    aldo >= LAB_CUTOFFS.ALDO_CONFIRMATION
+    aldo >= LAB_CUTOFFS.ALDO_CONFIRMATION &&
+    prasSuppressed
   ) {
     flags.push({
       id: 'PHA_SCREEN',
       severity: 'orange',
       title: 'Positives Screening – Primärer Hyperaldosteronismus',
-      text: 'AA2-R zwischen 3.9 und 6.6, PRA-S supprimiert. Weitere Abklärung (Bestätigungstest) indiziert.',
+      text: prasPending
+        ? 'AA2-R zwischen 3.9 und 6.6, Aldosteron ≥ 208 pmol/L. PRA-S noch ausstehend – Renin-Suppression durch AA2-R impliziert. Bestätigungstest indiziert.'
+        : 'AA2-R zwischen 3.9 und 6.6, PRA-S supprimiert. Weitere Abklärung (Bestätigungstest) indiziert.',
     });
   }
 
